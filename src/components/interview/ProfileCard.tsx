@@ -1,11 +1,13 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 
 // ---------------------------------------------------------------------------
 // キャストプロフィールカードコンポーネント
 // solo_interview では1枚、roundtable では複数並列表示される
 // ---------------------------------------------------------------------------
+
+const RETIRED_FALLBACK_ICON = '/strawberry-bunny.png';
 
 export interface CastProfileData {
   name: string;
@@ -17,6 +19,7 @@ export interface CastProfileData {
   catch_copy?: string;
   attributes?: { label: string; value: string }[];
   profile_url?: string; // キャストプロフィールページへのリンク
+  isRetired?: boolean; // 退店済みキャストフラグ
 }
 
 interface ProfileCardProps {
@@ -26,6 +29,18 @@ interface ProfileCardProps {
 
 export default function ProfileCard({ cast, variant = 'default' }: ProfileCardProps) {
   const isCompact = variant === 'compact';
+  const [imgSrc, setImgSrc] = useState<string | undefined>(
+    cast?.isRetired ? RETIRED_FALLBACK_ICON : cast?.icon_url,
+  );
+  const [imgFailed, setImgFailed] = useState(false);
+
+  const handleImgError = () => {
+    if (imgSrc && imgSrc !== RETIRED_FALLBACK_ICON) {
+      setImgSrc(RETIRED_FALLBACK_ICON);
+    } else {
+      setImgFailed(true);
+    }
+  };
 
   return (
     <div
@@ -36,15 +51,13 @@ export default function ProfileCard({ cast, variant = 'default' }: ProfileCardPr
       }}
     >
       {/* ヘッダー部分 */}
-      <div
-        className="flex items-center gap-4 px-5 py-4"
-        style={{ background: '#FFF0F3' }}
-      >
-        {cast?.icon_url ? (
+      <div className="flex items-center gap-4 px-5 py-4" style={{ background: '#FFF0F3' }}>
+        {imgSrc && !imgFailed ? (
           <img
-            src={cast.icon_url}
+            src={imgSrc}
             alt={cast?.name || ''}
-            className="rounded-full border-2 object-cover"
+            onError={handleImgError}
+            className={`rounded-full border-2 ${imgSrc === RETIRED_FALLBACK_ICON ? 'bg-white object-contain p-1' : 'object-cover'}`}
             style={{
               width: isCompact ? 52 : 68,
               height: isCompact ? 52 : 68,
@@ -65,9 +78,16 @@ export default function ProfileCard({ cast, variant = 'default' }: ProfileCardPr
         )}
 
         <div>
-          <p className="text-[11px] font-medium tracking-widest" style={{ color: '#E8567A' }}>
-            CAST PROFILE
-          </p>
+          <div className="flex items-center gap-2">
+            <p className="text-[11px] font-medium tracking-widest" style={{ color: '#E8567A' }}>
+              CAST PROFILE
+            </p>
+            {cast?.isRetired && (
+              <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+                卒業済み
+              </span>
+            )}
+          </div>
           <h3
             className="font-serif text-xl font-bold"
             style={{ color: '#1a1a1a', letterSpacing: '-0.3px' }}
@@ -88,34 +108,54 @@ export default function ProfileCard({ cast, variant = 'default' }: ProfileCardPr
           <dl className="space-y-2.5">
             {cast?.area && (
               <div className="flex items-baseline gap-3">
-                <dt className="w-20 flex-shrink-0 text-[11px] font-bold tracking-wider" style={{ color: '#9ca3af' }}>
+                <dt
+                  className="w-20 flex-shrink-0 text-[11px] font-bold tracking-wider"
+                  style={{ color: '#9ca3af' }}
+                >
                   エリア
                 </dt>
-                <dd className="text-sm" style={{ color: '#1a1a1a' }}>{cast.area}</dd>
+                <dd className="text-sm" style={{ color: '#1a1a1a' }}>
+                  {cast.area}
+                </dd>
               </div>
             )}
             {cast?.age && (
               <div className="flex items-baseline gap-3">
-                <dt className="w-20 flex-shrink-0 text-[11px] font-bold tracking-wider" style={{ color: '#9ca3af' }}>
+                <dt
+                  className="w-20 flex-shrink-0 text-[11px] font-bold tracking-wider"
+                  style={{ color: '#9ca3af' }}
+                >
                   年齢
                 </dt>
-                <dd className="text-sm" style={{ color: '#1a1a1a' }}>{cast.age}歳</dd>
+                <dd className="text-sm" style={{ color: '#1a1a1a' }}>
+                  {cast.age}歳
+                </dd>
               </div>
             )}
             {cast?.height && (
               <div className="flex items-baseline gap-3">
-                <dt className="w-20 flex-shrink-0 text-[11px] font-bold tracking-wider" style={{ color: '#9ca3af' }}>
+                <dt
+                  className="w-20 flex-shrink-0 text-[11px] font-bold tracking-wider"
+                  style={{ color: '#9ca3af' }}
+                >
                   身長
                 </dt>
-                <dd className="text-sm" style={{ color: '#1a1a1a' }}>{cast.height}cm</dd>
+                <dd className="text-sm" style={{ color: '#1a1a1a' }}>
+                  {cast.height}cm
+                </dd>
               </div>
             )}
             {cast?.attributes?.map((attr) => (
               <div key={attr.label} className="flex items-baseline gap-3">
-                <dt className="w-20 flex-shrink-0 text-[11px] font-bold tracking-wider" style={{ color: '#9ca3af' }}>
+                <dt
+                  className="w-20 flex-shrink-0 text-[11px] font-bold tracking-wider"
+                  style={{ color: '#9ca3af' }}
+                >
                   {attr.label}
                 </dt>
-                <dd className="text-sm" style={{ color: '#1a1a1a' }}>{attr.value}</dd>
+                <dd className="text-sm" style={{ color: '#1a1a1a' }}>
+                  {attr.value}
+                </dd>
               </div>
             ))}
           </dl>

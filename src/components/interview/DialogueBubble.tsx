@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 
 // ---------------------------------------------------------------------------
 // 対話バブルコンポーネント
@@ -8,6 +8,8 @@ import React from 'react';
 // ---------------------------------------------------------------------------
 
 export type SpeakerType = 'interviewer' | 'cast';
+
+const RETIRED_FALLBACK_ICON = '/strawberry-bunny.png';
 
 interface DialogueBubbleProps {
   speaker: SpeakerType;
@@ -23,19 +25,29 @@ export default function DialogueBubble({
   text,
 }: DialogueBubbleProps) {
   const isInterviewer = speaker === 'interviewer';
-  const displayName = speakerName === 'セイラ' || speakerName === 'せいら' ? '青空（せいら）' : speakerName;
+  const displayName =
+    speakerName === 'セイラ' || speakerName === 'せいら' ? '青空（せいら）' : speakerName;
+  const [imgSrc, setImgSrc] = useState<string | undefined>(iconUrl);
+  const [imgFailed, setImgFailed] = useState(false);
+
+  const handleImgError = () => {
+    if (!isInterviewer && imgSrc && imgSrc !== RETIRED_FALLBACK_ICON) {
+      setImgSrc(RETIRED_FALLBACK_ICON);
+    } else {
+      setImgFailed(true);
+    }
+  };
 
   return (
-    <div
-      className={`flex items-start gap-3 ${isInterviewer ? 'flex-row' : 'flex-row-reverse'}`}
-    >
+    <div className={`flex items-start gap-3 ${isInterviewer ? 'flex-row' : 'flex-row-reverse'}`}>
       {/* アイコン */}
       <div className="flex-shrink-0">
-        {iconUrl ? (
+        {imgSrc && !imgFailed ? (
           <img
-            src={iconUrl}
+            src={imgSrc}
             alt={displayName ?? speaker}
-            className="h-11 w-11 rounded-full border-2 object-cover"
+            onError={handleImgError}
+            className={`h-11 w-11 rounded-full border-2 ${imgSrc === RETIRED_FALLBACK_ICON ? 'bg-[#FFF0F3] object-contain p-0.5' : 'object-cover'}`}
             style={{
               borderColor: isInterviewer ? '#d1d5db' : '#F9D1DA',
             }}
@@ -47,7 +59,7 @@ export default function DialogueBubble({
               background: isInterviewer ? '#9ca3af' : '#E8567A',
             }}
           >
-            {displayName ? displayName.charAt(0) : (isInterviewer ? 'I' : 'C')}
+            {displayName ? displayName.charAt(0) : isInterviewer ? 'I' : 'C'}
           </div>
         )}
         {displayName && (
@@ -66,9 +78,7 @@ export default function DialogueBubble({
         style={{
           background: isInterviewer ? '#f3f4f6' : '#FFF0F3',
           color: '#1a1a1a',
-          borderRadius: isInterviewer
-            ? '0px 18px 18px 18px'
-            : '18px 0px 18px 18px',
+          borderRadius: isInterviewer ? '0px 18px 18px 18px' : '18px 0px 18px 18px',
         }}
       >
         <p style={{ lineHeight: '1.85' }}>{text}</p>

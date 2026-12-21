@@ -454,7 +454,7 @@ export default function Header({
               alt=""
             />
             <img
-              src="/images/store/fukuoka/new-header/23_bottom_bar.webp"
+              src="/images/store/fukuoka/new-header/23_bottom_bar.webp?v=2"
               className={`pointer-events-none absolute transition-opacity duration-300 ${scrollY > 20 ? 'opacity-0' : 'opacity-100'}`}
               style={{ left: '3.412%', top: '73.379%', width: '94.145%', height: '17.931%' }}
               alt="Web予約・電話受付"
@@ -649,7 +649,7 @@ export default function Header({
                           </span>
                         </a>
                         <p className="text-sm font-bold text-gray-600">
-                          受付時間: {config?.receptionHours || '10:00〜23:00'}
+                          受付時間: {config?.receptionHours || '8:00〜23:00'}
                         </p>
                       </div>
                     </div>

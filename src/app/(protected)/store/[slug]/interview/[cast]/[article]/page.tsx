@@ -34,8 +34,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const primaryCastLink = meta?.cast_links?.[0];
   const canonicalCastSlug = primaryCastLink?.cast_name_romaji || params.cast;
 
+  const castIds = (meta?.cast_links || [])
+    .map((cl: any) => cl.cast_id)
+    .filter((id: any): id is string => Boolean(id));
+  let isPrimaryCastRetired = false;
+  if (castIds.length > 0) {
+    const activeCount = await prisma.cast.count({
+      where: { id: { in: castIds }, is_active: true },
+    });
+    isPrimaryCastRetired = activeCount === 0;
+  }
+
   const baseUrl = 'https://www.sutoroberrys.jp';
   const canonicalUrl = `${baseUrl}/store/${params.slug}/interview/${canonicalCastSlug}/${params.article}`;
+  const ogImageUrl = isPrimaryCastRetired
+    ? `${baseUrl}/strawberry-bunny.png`
+    : article.thumbnail_url;
 
   return {
     title: article.seo_title || article.title,
@@ -47,7 +61,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     openGraph: {
       title: article.title,
       description: article.excerpt || undefined,
-      images: article.thumbnail_url ? [article.thumbnail_url] : [],
+      images: ogImageUrl ? [ogImageUrl] : [],
       type: 'article',
       url: canonicalUrl,
     },
@@ -124,7 +138,7 @@ export default async function CastInterviewPage({ params }: Props) {
       <InterviewArticleUI
         article={article}
         interviewMeta={article.interview_meta as any}
-        castLinks={ (article.interview_meta as any)?.cast_links }
+        castLinks={(article.interview_meta as any)?.cast_links}
       />
 
       {/* フッター */}

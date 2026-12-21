@@ -287,12 +287,20 @@ export default async function StorePage({ params }: StorePageProps) {
           ]
         : { '@type': 'City', name: store.city };
 
+  const rawHeroDesc = topConfig?.hero?.description?.replace(/\n/g, ' ');
+  const localBusinessDescription =
+    params.slug === 'yokohama'
+      ? '横浜市内のホテルやご自宅へ伺う予約制のサービスです'
+      : rawHeroDesc && (store.city === '福岡' || !rawHeroDesc.includes('福岡'))
+        ? rawHeroDesc
+        : store.seo.description;
+
   const localBusinessSchema = {
     '@context': 'https://schema.org',
     '@type': 'LocalBusiness',
     '@id': `https://www.sutoroberrys.jp/store/${params.slug}#localbusiness`,
     name: `ストロベリーボーイズ${store.city}店`,
-    description: topConfig?.hero?.description?.replace(/\n/g, ' ') || store.seo.description,
+    description: localBusinessDescription,
     address: {
       '@type': 'PostalAddress',
       streetAddress: topConfig?.footer?.shopInfo?.address || store.address,
@@ -309,10 +317,22 @@ export default async function StorePage({ params }: StorePageProps) {
       {
         '@type': 'OpeningHoursSpecification',
         dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
-        opens: '12:00',
+        opens: '08:00',
         closes: '05:00',
       },
     ],
+    contactPoint: {
+      '@type': 'ContactPoint',
+      telephone: '+81-50-5491-3991',
+      contactType: 'reservations',
+      availableLanguage: 'Japanese',
+      hoursAvailable: {
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+        opens: '08:00',
+        closes: '23:00',
+      },
+    },
   };
 
   const serviceSchema = {

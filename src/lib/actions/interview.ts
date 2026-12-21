@@ -109,12 +109,40 @@ export async function getInterviewArticles(options?: {
     // article_id をキーにした Map を作成
     const articleMap = new Map(articles.map((a) => [a.id, a]));
 
+    // 紐付けキャストの在籍状態（is_active）を一括取得し、退店済みキャストの記事サムネイルはいちごちゃん画像へ差し替え
+    const allCastIds = Array.from(
+      new Set(
+        metas
+          .flatMap((m) => m.cast_links.map((cl) => cl.cast_id))
+          .filter((id): id is string => Boolean(id)),
+      ),
+    );
+    const activeCastIdSet = new Set<string>();
+    if (allCastIds.length > 0) {
+      const activeCasts = await prisma.cast.findMany({
+        where: { id: { in: allCastIds }, is_active: true },
+        select: { id: true },
+      });
+      for (const c of activeCasts) {
+        activeCastIdSet.add(c.id);
+      }
+    }
+
     // 公開済みのものだけを結合して返す
     let result = metas
       .map((meta) => {
         const article = articleMap.get(meta.article_id);
         if (!article) return null;
-        return { ...article, interview_meta: meta };
+        const linkedCastIds = meta.cast_links
+          .map((cl) => cl.cast_id)
+          .filter((id): id is string => Boolean(id));
+        const isRetired =
+          linkedCastIds.length > 0 && linkedCastIds.every((id) => !activeCastIdSet.has(id));
+        return {
+          ...article,
+          thumbnail_url: isRetired ? '/strawberry-bunny.png' : article.thumbnail_url,
+          interview_meta: meta,
+        };
       })
       .filter((item): item is NonNullable<typeof item> => item !== null);
 

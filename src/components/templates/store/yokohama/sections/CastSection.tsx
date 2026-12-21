@@ -44,10 +44,7 @@ const CastSection: React.FC<CastSectionProps> = ({
       comment: c.catch_copy || '',
       status: '本日出勤',
       tags: c.tags || [],
-      imageUrl:
-        c.main_image_url ||
-        c.image_url ||
-        '/cast-default.jpg',
+      imageUrl: c.main_image_url || c.image_url || '/cast-default.jpg',
       mbtiType: c.mbti_name,
       faceType: c.face_name ? [c.face_name] : [],
       rating: c.rating,
@@ -55,10 +52,12 @@ const CastSection: React.FC<CastSectionProps> = ({
       sexinessStrawberry: c.sexiness_strawberry,
       sexinessLevel: c.sexiness_level ?? 100,
       attendance: formatScheduleTime(c.start_datetime, c.end_datetime, '〜'),
-      schedule: [], 
+      schedule: [],
       isIchioshi: c.isIchioshi,
-      ichioshiPoint: c.ichioshiPoint || config?.items?.find(item => item.id === c.id)?.ichioshiPoint,
-      ichioshiRank: c.ichioshiRank || config?.items?.find(item => item.id === c.id)?.ichioshiRank || 1,
+      ichioshiPoint:
+        c.ichioshiPoint || config?.items?.find((item) => item.id === c.id)?.ichioshiPoint,
+      ichioshiRank:
+        c.ichioshiRank || config?.items?.find((item) => item.id === c.id)?.ichioshiRank || 1,
     }));
   }, [todayCasts, config]);
 
@@ -75,10 +74,8 @@ const CastSection: React.FC<CastSectionProps> = ({
 
   // アコーディオンのトグル
   const toggleCategory = (category: string) => {
-    setExpandedCategories(prev => 
-      prev.includes(category) 
-        ? prev.filter(c => c !== category) 
-        : [...prev, category]
+    setExpandedCategories((prev) =>
+      prev.includes(category) ? prev.filter((c) => c !== category) : [...prev, category],
     );
   };
 
@@ -135,10 +132,7 @@ const CastSection: React.FC<CastSectionProps> = ({
           comment: c.catch_copy || '',
           status: '本日出勤',
           tags: c.tags || [],
-          imageUrl:
-            c.main_image_url ||
-            c.image_url ||
-            '/cast-default.jpg',
+          imageUrl: c.main_image_url || c.image_url || '/cast-default.jpg',
           mbtiType: c.mbti_name,
           faceType: c.face_name ? [c.face_name] : [],
           rating: c.rating,
@@ -148,8 +142,8 @@ const CastSection: React.FC<CastSectionProps> = ({
           attendance: formatScheduleTime(c.start_datetime, c.end_datetime, '〜'),
           schedule: [selectedDate],
           isIchioshi: c.isIchioshi,
-          ichioshiPoint: config?.items?.find(item => item.id === c.id)?.ichioshiPoint,
-          ichioshiRank: config?.items?.find(item => item.id === c.id)?.ichioshiRank || 1,
+          ichioshiPoint: config?.items?.find((item) => item.id === c.id)?.ichioshiPoint,
+          ichioshiRank: config?.items?.find((item) => item.id === c.id)?.ichioshiRank || 1,
         }));
         setFetchedCasts(mappedCasts);
       } catch (e) {
@@ -177,25 +171,29 @@ const CastSection: React.FC<CastSectionProps> = ({
 
     // 名前検索
     if (searchTerm) {
-      result = result.filter((cast) => 
-        cast.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        cast.comment.toLowerCase().includes(searchTerm.toLowerCase())
+      result = result.filter(
+        (cast) =>
+          cast.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          cast.comment.toLowerCase().includes(searchTerm.toLowerCase()),
       );
     }
 
     // MBTIフィルター
     if (selectedMbtis.length > 0) {
-      result = result.filter(cast => cast.mbtiType && selectedMbtis.includes(cast.mbtiType));
+      result = result.filter((cast) => cast.mbtiType && selectedMbtis.includes(cast.mbtiType));
     }
 
     // イチゴ系タイプフィルター
     if (selectedStrawberryTypes.length > 0) {
-      result = result.filter(cast => cast.sexinessStrawberry && selectedStrawberryTypes.includes(cast.sexinessStrawberry));
+      result = result.filter(
+        (cast) =>
+          cast.sexinessStrawberry && selectedStrawberryTypes.includes(cast.sexinessStrawberry),
+      );
     }
 
     // タグフィルター
     if (selectedTags.length > 0) {
-      result = result.filter(cast => cast.tags.some(tag => selectedTags.includes(tag)));
+      result = result.filter((cast) => cast.tags.some((tag) => selectedTags.includes(tag)));
     }
 
     // ソート
@@ -221,9 +219,9 @@ const CastSection: React.FC<CastSectionProps> = ({
       default:
         // おすすめ順（デフォルト）: イチ押しを優先しつつ元の順序
         result.sort((a, b) => {
-           if (a.isIchioshi && !b.isIchioshi) return -1;
-           if (!a.isIchioshi && b.isIchioshi) return 1;
-           return 0;
+          if (a.isIchioshi && !b.isIchioshi) return -1;
+          if (!a.isIchioshi && b.isIchioshi) return 1;
+          return 0;
         });
         break;
     }
@@ -234,8 +232,8 @@ const CastSection: React.FC<CastSectionProps> = ({
   // 「イチ押し」セラピストの抽出 ＆ ランクに基づいた重み付けランダムソート
   const ichioshiCasts = useMemo(() => {
     // 1. イチ押しのみ抽出
-    const basicList = displayCasts.filter(c => c.isIchioshi);
-    
+    const basicList = displayCasts.filter((c) => c.isIchioshi);
+
     // 2. 重み付けランダムソート
     // ランク(1-5) を重みとして使用。未設定は ランク1
     return [...basicList].sort((a, b) => {
@@ -246,10 +244,9 @@ const CastSection: React.FC<CastSectionProps> = ({
   }, [displayCasts]);
 
   // Embla Carousel 設定
-  const [emblaRef, emblaApi] = useEmblaCarousel(
-    { loop: true, align: 'start', skipSnaps: false },
-    [Autoplay({ delay: 4000, stopOnInteraction: false })]
-  );
+  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, align: 'start', skipSnaps: false }, [
+    Autoplay({ delay: 4000, stopOnInteraction: false }),
+  ]);
 
   const scrollPrev = useCallback(() => emblaApi && emblaApi.scrollPrev(), [emblaApi]);
   const scrollNext = useCallback(() => emblaApi && emblaApi.scrollNext(), [emblaApi]);
@@ -295,12 +292,10 @@ const CastSection: React.FC<CastSectionProps> = ({
           </div>
         )}
 
-
-
         {/* 検索・フィルターエリア (リファクタリング版) */}
         <div className="mb-12 space-y-6">
           {/* 1. 名前検索 */}
-          <div className="relative group">
+          <div className="group relative">
             <input
               type="text"
               placeholder="キャスト名やキャッチフレーズで検索..."
@@ -324,7 +319,7 @@ const CastSection: React.FC<CastSectionProps> = ({
 
           {/* 2. 並び替え (タブ風UI) */}
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-xs font-bold text-slate-400 mr-2 flex items-center gap-1">
+            <span className="mr-2 flex items-center gap-1 text-xs font-bold text-slate-400">
               <ArrowUpDown className="h-3 w-3" /> 並び替え:
             </span>
             <div className="flex flex-wrap gap-2">
@@ -339,10 +334,12 @@ const CastSection: React.FC<CastSectionProps> = ({
                   className={`flex items-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-black transition-all duration-300 ${
                     sortKey === item.id
                       ? 'bg-rose-500 text-white shadow-md shadow-rose-200'
-                      : 'bg-white text-slate-500 border border-rose-50 hover:bg-rose-50'
+                      : 'border border-rose-50 bg-white text-slate-500 hover:bg-rose-50'
                   }`}
                 >
-                  {item.id === 'default' && <item.icon className={`h-3 w-3 ${sortKey === item.id ? 'fill-current' : ''}`} />}
+                  {item.id === 'default' && (
+                    <item.icon className={`h-3 w-3 ${sortKey === item.id ? 'fill-current' : ''}`} />
+                  )}
                   {item.label}
                 </button>
               ))}
@@ -359,106 +356,155 @@ const CastSection: React.FC<CastSectionProps> = ({
                   : 'border-rose-100 bg-white text-slate-700 shadow-sm hover:border-rose-300 hover:shadow-md'
               }`}
             >
-               <span className="flex items-center gap-2">
-                 <div className="flex flex-col gap-0.5">
-                   <div className={`h-0.5 w-4 bg-current transition-all ${isFilterOpen ? 'rotate-45 translate-y-1' : ''}`} />
-                   <div className={`h-0.5 w-4 bg-current transition-all ${isFilterOpen ? 'opacity-0' : ''}`} />
-                   <div className={`h-0.5 w-4 bg-current transition-all ${isFilterOpen ? '-rotate-45 -translate-y-1' : ''}`} />
-                 </div>
-                 {isFilterOpen ? 'こだわり検索をしまう' : 'こだわり検索で探す'}
-               </span>
+              <span className="flex items-center gap-2">
+                <div className="flex flex-col gap-0.5">
+                  <div
+                    className={`h-0.5 w-4 bg-current transition-all ${isFilterOpen ? 'translate-y-1 rotate-45' : ''}`}
+                  />
+                  <div
+                    className={`h-0.5 w-4 bg-current transition-all ${isFilterOpen ? 'opacity-0' : ''}`}
+                  />
+                  <div
+                    className={`h-0.5 w-4 bg-current transition-all ${isFilterOpen ? '-translate-y-1 -rotate-45' : ''}`}
+                  />
+                </div>
+                {isFilterOpen ? 'こだわり検索をしまう' : 'こだわり検索で探す'}
+              </span>
             </button>
           </div>
 
           {/* 4. こだわり検索一覧 (アコーディオン) */}
           {isFilterOpen && (
-            <div className="mt-4 rounded-[2rem] border border-rose-100 bg-white p-6 shadow-xl animate-in fade-in slide-in-from-top-4 duration-500">
-               <div className="flex items-center justify-between mb-6">
-                 <h4 className="flex items-center gap-2 font-black text-slate-800">
-                   <div className="h-2 w-2 rounded-full bg-rose-500 animate-pulse" />
-                   こだわり検索
-                 </h4>
-                 <button 
+            <div className="mt-4 rounded-[2rem] border border-rose-100 bg-white p-6 shadow-xl duration-500 animate-in fade-in slide-in-from-top-4">
+              <div className="mb-6 flex items-center justify-between">
+                <h4 className="flex items-center gap-2 font-black text-slate-800">
+                  <div className="h-2 w-2 animate-pulse rounded-full bg-rose-500" />
+                  こだわり検索
+                </h4>
+                <button
                   onClick={resetFilters}
-                  className="text-xs font-bold text-slate-400 hover:text-rose-500 flex items-center gap-1 transition-colors"
-                 >
-                   <RotateCcw className="h-3 w-3" /> 条件をリセット
-                 </button>
-               </div>
+                  className="flex items-center gap-1 text-xs font-bold text-slate-400 transition-colors hover:text-rose-500"
+                >
+                  <RotateCcw className="h-3 w-3" /> 条件をリセット
+                </button>
+              </div>
 
-               <div className="space-y-4">
-                 {/* MBTI カテゴリ */}
-                 <div className="overflow-hidden rounded-2xl border border-rose-50">
-                    <button 
-                      onClick={() => toggleCategory('mbti')}
-                      className="flex w-full items-center justify-between bg-rose-50/30 px-5 py-4 transition-colors hover:bg-rose-50"
-                    >
-                      <span className="text-sm font-black text-slate-700">MBTI診断結果</span>
-                      <ChevronLeft className={`h-4 w-4 text-rose-400 transition-transform duration-300 ${expandedCategories.includes('mbti') ? '-rotate-90' : ''}`} />
-                    </button>
-                    {expandedCategories.includes('mbti') && (
-                      <div className="grid grid-cols-2 gap-2 p-4 animate-in fade-in zoom-in-95 md:grid-cols-4">
-                        {['INTJ', 'INTP', 'ENTJ', 'ENTP', 'INFJ', 'INFP', 'ENFJ', 'ENFP', 'ISTJ', 'ISFJ', 'ESTJ', 'ESFJ', 'ISTP', 'ISFP', 'ESTP', 'ESFP'].map(type => (
-                          <button
-                            key={type}
-                            onClick={() => setSelectedMbtis(prev => prev.includes(type) ? prev.filter(t => t !== type) : [...prev, type])}
-                            className={`rounded-xl border py-2 text-[10px] font-bold transition-all ${
-                              selectedMbtis.includes(type)
-                                ? 'border-rose-500 bg-rose-500 text-white shadow-sm'
-                                : 'border-rose-100 bg-white text-slate-500 hover:border-rose-300'
-                            }`}
-                          >
-                            {type}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                 </div>
+              <div className="space-y-4">
+                {/* MBTI カテゴリ */}
+                <div className="overflow-hidden rounded-2xl border border-rose-50">
+                  <button
+                    onClick={() => toggleCategory('mbti')}
+                    className="flex w-full items-center justify-between bg-rose-50/30 px-5 py-4 transition-colors hover:bg-rose-50"
+                  >
+                    <span className="text-sm font-black text-slate-700">MBTI診断結果</span>
+                    <ChevronLeft
+                      className={`h-4 w-4 text-rose-400 transition-transform duration-300 ${expandedCategories.includes('mbti') ? '-rotate-90' : ''}`}
+                    />
+                  </button>
+                  {expandedCategories.includes('mbti') && (
+                    <div className="grid grid-cols-2 gap-2 p-4 animate-in fade-in zoom-in-95 md:grid-cols-4">
+                      {[
+                        'INTJ',
+                        'INTP',
+                        'ENTJ',
+                        'ENTP',
+                        'INFJ',
+                        'INFP',
+                        'ENFJ',
+                        'ENFP',
+                        'ISTJ',
+                        'ISFJ',
+                        'ESTJ',
+                        'ESFJ',
+                        'ISTP',
+                        'ISFP',
+                        'ESTP',
+                        'ESFP',
+                      ].map((type) => (
+                        <button
+                          key={type}
+                          onClick={() =>
+                            setSelectedMbtis((prev) =>
+                              prev.includes(type)
+                                ? prev.filter((t) => t !== type)
+                                : [...prev, type],
+                            )
+                          }
+                          className={`rounded-xl border py-2 text-[10px] font-bold transition-all ${
+                            selectedMbtis.includes(type)
+                              ? 'border-rose-500 bg-rose-500 text-white shadow-sm'
+                              : 'border-rose-100 bg-white text-slate-500 hover:border-rose-300'
+                          }`}
+                        >
+                          {type}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
 
-                 {/* イチゴ系タイプ カテゴリ */}
-                 <div className="overflow-hidden rounded-2xl border border-rose-50">
-                    <button 
-                      onClick={() => toggleCategory('strawberry')}
-                      className="flex w-full items-center justify-between bg-rose-50/30 px-5 py-4 transition-colors hover:bg-rose-50"
-                    >
-                      <span className="text-sm font-black text-slate-700">イチゴ系タイプ</span>
-                      <ChevronLeft className={`h-4 w-4 text-rose-400 transition-transform duration-300 ${expandedCategories.includes('strawberry') ? '-rotate-90' : ''}`} />
-                    </button>
-                    {expandedCategories.includes('strawberry') && (
-                      <div className="flex flex-wrap gap-2 p-4 animate-in fade-in zoom-in-95">
-                        {['フレッシュ', 'スイート', 'ワイルド', 'ビター'].map(type => (
-                          <button
-                            key={type}
-                            onClick={() => setSelectedStrawberryTypes(prev => prev.includes(type) ? prev.filter(t => t !== type) : [...prev, type])}
-                            className={`rounded-full border px-4 py-2 text-xs font-bold transition-all ${
-                              selectedStrawberryTypes.includes(type)
-                                ? 'border-rose-500 bg-rose-500 text-white shadow-sm'
-                                : 'border-rose-100 bg-white text-slate-500 hover:border-rose-300'
-                            }`}
-                          >
-                            {type}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                 </div>
+                {/* イチゴ系タイプ カテゴリ */}
+                <div className="overflow-hidden rounded-2xl border border-rose-50">
+                  <button
+                    onClick={() => toggleCategory('strawberry')}
+                    className="flex w-full items-center justify-between bg-rose-50/30 px-5 py-4 transition-colors hover:bg-rose-50"
+                  >
+                    <span className="text-sm font-black text-slate-700">イチゴ系タイプ</span>
+                    <ChevronLeft
+                      className={`h-4 w-4 text-rose-400 transition-transform duration-300 ${expandedCategories.includes('strawberry') ? '-rotate-90' : ''}`}
+                    />
+                  </button>
+                  {expandedCategories.includes('strawberry') && (
+                    <div className="flex flex-wrap gap-2 p-4 animate-in fade-in zoom-in-95">
+                      {['フレッシュ', 'スイート', 'ワイルド', 'ビター'].map((type) => (
+                        <button
+                          key={type}
+                          onClick={() =>
+                            setSelectedStrawberryTypes((prev) =>
+                              prev.includes(type)
+                                ? prev.filter((t) => t !== type)
+                                : [...prev, type],
+                            )
+                          }
+                          className={`rounded-full border px-4 py-2 text-xs font-bold transition-all ${
+                            selectedStrawberryTypes.includes(type)
+                              ? 'border-rose-500 bg-rose-500 text-white shadow-sm'
+                              : 'border-rose-100 bg-white text-slate-500 hover:border-rose-300'
+                          }`}
+                        >
+                          {type}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
 
-                 {/* 人気のタグ カテゴリ */}
-                 <div className="overflow-hidden rounded-2xl border border-rose-50">
-                    <button 
-                      onClick={() => toggleCategory('tags')}
-                      className="flex w-full items-center justify-between bg-rose-50/30 px-5 py-4 transition-colors hover:bg-rose-50"
-                    >
-                      <span className="text-sm font-black text-slate-700">フレーバータグ</span>
-                      <ChevronLeft className={`h-4 w-4 text-rose-400 transition-transform duration-300 ${expandedCategories.includes('tags') ? '-rotate-90' : ''}`} />
-                    </button>
-                    {expandedCategories.includes('tags') && (
-                      <div className="p-4 animate-in fade-in zoom-in-95">
-                        <div className="flex flex-wrap gap-2">
-                          {Array.from(new Set(displayCasts.flatMap(c => c.tags))).slice(0, 15).map(tag => (
+                {/* 人気のタグ カテゴリ */}
+                <div className="overflow-hidden rounded-2xl border border-rose-50">
+                  <button
+                    onClick={() => toggleCategory('tags')}
+                    className="flex w-full items-center justify-between bg-rose-50/30 px-5 py-4 transition-colors hover:bg-rose-50"
+                  >
+                    <span className="text-sm font-black text-slate-700">フレーバータグ</span>
+                    <ChevronLeft
+                      className={`h-4 w-4 text-rose-400 transition-transform duration-300 ${expandedCategories.includes('tags') ? '-rotate-90' : ''}`}
+                    />
+                  </button>
+                  {expandedCategories.includes('tags') && (
+                    <div className="p-4 animate-in fade-in zoom-in-95">
+                      <div className="flex flex-wrap gap-2">
+                        {Array.from(new Set(displayCasts.flatMap((c) => c.tags)))
+                          .slice(0, 15)
+                          .map((tag) => (
                             <button
                               key={tag}
-                              onClick={() => setSelectedTags(prev => prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag])}
+                              onClick={() =>
+                                setSelectedTags((prev) =>
+                                  prev.includes(tag)
+                                    ? prev.filter((t) => t !== tag)
+                                    : [...prev, tag],
+                                )
+                              }
                               className={`rounded-full border px-4 py-2 text-[10px] font-bold transition-all ${
                                 selectedTags.includes(tag)
                                   ? 'border-rose-500 bg-rose-500 text-white shadow-sm'
@@ -468,11 +514,11 @@ const CastSection: React.FC<CastSectionProps> = ({
                               #{tag}
                             </button>
                           ))}
-                        </div>
                       </div>
-                    )}
-                 </div>
-               </div>
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
           )}
         </div>
@@ -493,7 +539,7 @@ const CastSection: React.FC<CastSectionProps> = ({
                     .map((cast: CastItem, idx: number) => (
                       <div
                         key={cast.id}
-                        className="group relative flex flex-col overflow-hidden rounded-2xl border border-rose-50 bg-white shadow-soft transition-all duration-500 hover:shadow-luxury animate-in fade-in slide-in-from-bottom-4"
+                        className="group relative flex flex-col overflow-hidden rounded-2xl border border-rose-50 bg-white shadow-soft transition-all duration-500 animate-in fade-in slide-in-from-bottom-4 hover:shadow-luxury"
                       >
                         <Link
                           href={`/store/${storeSlug}/cast/${cast.slug || cast.id}`}
@@ -502,7 +548,12 @@ const CastSection: React.FC<CastSectionProps> = ({
                           {/* 画像エリア */}
                           <div className="relative aspect-[3/4] overflow-hidden">
                             <NextImage
-                              src={getTransformedImageUrl(cast.imageUrl, { width: 300, quality: 80 }) || cast.imageUrl}
+                              src={
+                                getTransformedImageUrl(cast.imageUrl, {
+                                  width: 300,
+                                  quality: 80,
+                                }) || cast.imageUrl
+                              }
                               alt={cast.name}
                               fill
                               className="object-cover transition-transform duration-700 group-hover:scale-105"
@@ -557,7 +608,7 @@ const CastSection: React.FC<CastSectionProps> = ({
                             </div>
 
                             {/* 身長 & 体重 - 横並び表示 */}
-                            <div className="mb-3 flex items-center gap-3 text-[10px] text-slate-500 font-bold">
+                            <div className="mb-3 flex items-center gap-3 text-[10px] font-bold text-slate-500">
                               <span className="flex items-center gap-1">
                                 <span className="opacity-60">身長:</span>
                                 <span>{cast.height ? `${cast.height}cm` : 'ヒミツ🍓'}</span>
@@ -580,7 +631,7 @@ const CastSection: React.FC<CastSectionProps> = ({
                                 </span>
                               </div>
                             ) : (
-                              <div className="mb-3 flex items-center gap-1 text-slate-400 text-[10px] font-bold border border-slate-200 bg-slate-50 px-2 py-0.5 rounded-md w-fit">
+                              <div className="mb-3 flex w-fit items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-400">
                                 評価はまだありません
                               </div>
                             )}
@@ -596,25 +647,29 @@ const CastSection: React.FC<CastSectionProps> = ({
                                 </span>
                               </div>
                               <div className="flex flex-col gap-[2px]">
-                                <div className="flex items-end gap-[1px] h-4">
-                                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map((bar) => {
-                                    const level = Math.ceil((cast.sexinessLevel ?? 100) / 10);
-                                    const isActive = bar <= level;
-                                    const getColor = () => {
-                                      if (bar <= 4) return 'bg-emerald-400';
-                                      if (bar <= 7) return 'bg-lime-400';
-                                      if (bar <= 10) return 'bg-yellow-400';
-                                      if (bar <= 13) return 'bg-orange-400';
-                                      return 'bg-rose-500';
-                                    };
-                                    return (
-                                      <div
-                                        key={bar}
-                                        className={`w-full rounded-sm transition-all duration-500 ${isActive ? getColor() : 'bg-neutral-100'}`}
-                                        style={{ height: `${Math.min(100, (bar / 15) * 100 + 10)}%` }}
-                                      />
-                                    );
-                                  })}
+                                <div className="flex h-4 items-end gap-[1px]">
+                                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map(
+                                    (bar) => {
+                                      const level = Math.ceil((cast.sexinessLevel ?? 100) / 10);
+                                      const isActive = bar <= level;
+                                      const getColor = () => {
+                                        if (bar <= 4) return 'bg-emerald-400';
+                                        if (bar <= 7) return 'bg-lime-400';
+                                        if (bar <= 10) return 'bg-yellow-400';
+                                        if (bar <= 13) return 'bg-orange-400';
+                                        return 'bg-rose-500';
+                                      };
+                                      return (
+                                        <div
+                                          key={bar}
+                                          className={`w-full rounded-sm transition-all duration-500 ${isActive ? getColor() : 'bg-neutral-100'}`}
+                                          style={{
+                                            height: `${Math.min(100, (bar / 15) * 100 + 10)}%`,
+                                          }}
+                                        />
+                                      );
+                                    },
+                                  )}
                                 </div>
                               </div>
                             </div>
@@ -641,7 +696,7 @@ const CastSection: React.FC<CastSectionProps> = ({
                     .map((cast: CastItem, idx: number) => (
                       <div
                         key={cast.id}
-                        className="group relative flex flex-col overflow-hidden rounded-2xl border border-rose-50 bg-white shadow-soft transition-all duration-500 hover:shadow-luxury animate-in fade-in slide-in-from-bottom-4"
+                        className="group relative flex flex-col overflow-hidden rounded-2xl border border-rose-50 bg-white shadow-soft transition-all duration-500 animate-in fade-in slide-in-from-bottom-4 hover:shadow-luxury"
                       >
                         <Link
                           href={`/store/${storeSlug}/cast/${cast.slug || cast.id}`}
@@ -650,7 +705,12 @@ const CastSection: React.FC<CastSectionProps> = ({
                           {/* 画像エリア */}
                           <div className="relative aspect-[3/4] overflow-hidden">
                             <NextImage
-                              src={getTransformedImageUrl(cast.imageUrl, { width: 300, quality: 80 }) || cast.imageUrl}
+                              src={
+                                getTransformedImageUrl(cast.imageUrl, {
+                                  width: 300,
+                                  quality: 80,
+                                }) || cast.imageUrl
+                              }
                               alt={cast.name}
                               fill
                               className="object-cover transition-transform duration-700 group-hover:scale-105"
@@ -691,7 +751,7 @@ const CastSection: React.FC<CastSectionProps> = ({
                             </div>
 
                             {/* MBTI & 顔型 */}
-                            <div className="mb-3 flex flex-wrap gap-1.5">
+                            <div className="mb-2 flex flex-wrap gap-1.5">
                               {cast.mbtiType && (
                                 <span className="rounded-full border border-blue-100/50 bg-blue-50 px-2.5 py-0.5 text-[10px] font-bold text-blue-600">
                                   MBTI: {cast.mbtiType}
@@ -713,6 +773,18 @@ const CastSection: React.FC<CastSectionProps> = ({
                                 ))}
                             </div>
 
+                            {/* 身長 & 体重 - 横並び表示 */}
+                            <div className="mb-3 flex items-center gap-3 text-[10px] font-bold text-slate-500">
+                              <span className="flex items-center gap-1">
+                                <span className="opacity-60">身長:</span>
+                                <span>{cast.height ? `${cast.height}cm` : 'ヒミツ🍓'}</span>
+                              </span>
+                              <span className="flex items-center gap-1">
+                                <span className="opacity-60">体重:</span>
+                                <span>{cast.weight ? `${cast.weight}kg` : 'ヒミツ🍓'}</span>
+                              </span>
+                            </div>
+
                             {/* 評価セクション */}
                             {cast.reviewCount && cast.reviewCount > 0 ? (
                               <div className="mb-3 flex items-center gap-1">
@@ -725,7 +797,7 @@ const CastSection: React.FC<CastSectionProps> = ({
                                 </span>
                               </div>
                             ) : (
-                              <div className="mb-3 flex items-center gap-1 text-slate-400 text-[10px] font-bold border border-slate-200 bg-slate-50 px-2 py-0.5 rounded-md w-fit">
+                              <div className="mb-3 flex w-fit items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-400">
                                 評価はまだありません
                               </div>
                             )}
@@ -741,25 +813,29 @@ const CastSection: React.FC<CastSectionProps> = ({
                                 </span>
                               </div>
                               <div className="flex flex-col gap-[2px]">
-                                <div className="flex items-end gap-[1px] h-4">
-                                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map((bar) => {
-                                    const level = Math.ceil((cast.sexinessLevel ?? 100) / 10);
-                                    const isActive = bar <= level;
-                                    const getColor = () => {
-                                      if (bar <= 4) return 'bg-emerald-400';
-                                      if (bar <= 7) return 'bg-lime-400';
-                                      if (bar <= 10) return 'bg-yellow-400';
-                                      if (bar <= 13) return 'bg-orange-400';
-                                      return 'bg-rose-500';
-                                    };
-                                    return (
-                                      <div
-                                        key={bar}
-                                        className={`w-full rounded-sm transition-all duration-500 ${isActive ? getColor() : 'bg-neutral-100'}`}
-                                        style={{ height: `${Math.min(100, (bar / 15) * 100 + 10)}%` }}
-                                      />
-                                    );
-                                  })}
+                                <div className="flex h-4 items-end gap-[1px]">
+                                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map(
+                                    (bar) => {
+                                      const level = Math.ceil((cast.sexinessLevel ?? 100) / 10);
+                                      const isActive = bar <= level;
+                                      const getColor = () => {
+                                        if (bar <= 4) return 'bg-emerald-400';
+                                        if (bar <= 7) return 'bg-lime-400';
+                                        if (bar <= 10) return 'bg-yellow-400';
+                                        if (bar <= 13) return 'bg-orange-400';
+                                        return 'bg-rose-500';
+                                      };
+                                      return (
+                                        <div
+                                          key={bar}
+                                          className={`w-full rounded-sm transition-all duration-500 ${isActive ? getColor() : 'bg-neutral-100'}`}
+                                          style={{
+                                            height: `${Math.min(100, (bar / 15) * 100 + 10)}%`,
+                                          }}
+                                        />
+                                      );
+                                    },
+                                  )}
                                 </div>
                               </div>
                             </div>
@@ -785,9 +861,7 @@ const CastSection: React.FC<CastSectionProps> = ({
 
         {/* 検索結果なし */}
         {!isLoading && filteredCasts.length === 0 && (
-          <div
-            className="flex flex-col items-center justify-center py-24"
-          >
+          <div className="flex flex-col items-center justify-center py-24">
             <div className="mb-6 text-6xl opacity-20">🍓</div>
             <p className="text-lg font-bold text-slate-400">
               条件に合うセラピストが見つかりませんでした
@@ -800,7 +874,7 @@ const CastSection: React.FC<CastSectionProps> = ({
             </button>
           </div>
         )}
- 
+
         {/* もっと見るボタン */}
         {!isLoading && filteredCasts.length > 0 && (
           <div className="mt-16 flex justify-center">
@@ -808,7 +882,9 @@ const CastSection: React.FC<CastSectionProps> = ({
               href={`/store/${storeSlug}/cast-list`}
               className="group relative inline-flex items-center justify-center overflow-hidden rounded-full bg-rose-500 px-10 py-4 font-black transition-all hover:bg-rose-600 active:scale-95"
             >
-              <span className="relative z-10 text-sm tracking-[0.2em] text-white">セラピスト一覧</span>
+              <span className="relative z-10 text-sm tracking-[0.2em] text-white">
+                セラピスト一覧
+              </span>
               <div className="absolute inset-0 translate-y-full bg-white/20 transition-transform duration-300 group-hover:translate-y-0" />
             </Link>
           </div>

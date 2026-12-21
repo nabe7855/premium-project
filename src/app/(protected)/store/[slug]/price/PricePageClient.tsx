@@ -40,7 +40,7 @@ const DEFAULT_PRECAUTIONS = [
   '全コース、入室後のコース変更は致しかねます。',
   'キャストにより指名料が異なる場合がございます。',
   '泥酔・18歳未満の方の入店は固くお断りします。',
-  '貴重品の管理はご自身でお願いいたします。'
+  '貴重品の管理はご自身でお願いいたします。',
 ];
 
 export default function PricePageClient({ priceConfig, config }: PricePageClientProps) {
@@ -70,12 +70,12 @@ export default function PricePageClient({ priceConfig, config }: PricePageClient
         <YokohamaHeader config={config?.header} />
       ) : null}
 
-      <div className="pt-24 md:pt-32">
+      <div className="relative">
         {/* Decorative Top Leaf */}
         <div className="absolute left-1/2 top-0 h-16 w-32 -translate-x-1/2 rounded-full bg-emerald-400/20 blur-2xl" />
 
         {/* Main Content Container */}
-        <main className="mx-auto max-w-4xl px-4 pt-8">
+        <main className="mx-auto max-w-4xl px-4 pt-4 md:pt-6">
           <h1 className="sr-only">料金システム</h1>
           {/* Hero Image */}
           {priceConfig.hero_image_url && (
@@ -124,8 +124,8 @@ export default function PricePageClient({ priceConfig, config }: PricePageClient
                     <span>【安心してご利用いただくために】</span>
                   </div>
                   <ul className="grid list-none grid-cols-1 gap-x-8 gap-y-2 pl-0 md:grid-cols-2">
-                    {(priceConfig.precautions && (priceConfig.precautions as string[]).length > 0 
-                      ? (priceConfig.precautions as string[]) 
+                    {(priceConfig.precautions && (priceConfig.precautions as string[]).length > 0
+                      ? (priceConfig.precautions as string[])
                       : DEFAULT_PRECAUTIONS
                     ).map((item, index) => (
                       <li key={index} className="flex items-start gap-2">
@@ -295,7 +295,9 @@ export default function PricePageClient({ priceConfig, config }: PricePageClient
                           {campaign.title}
                         </h3>
                         {campaign.description && (
-                          <p className="whitespace-pre-wrap text-sm text-rose-600">{campaign.description}</p>
+                          <p className="whitespace-pre-wrap text-sm text-rose-600">
+                            {campaign.description}
+                          </p>
                         )}
                       </div>
                     </div>
@@ -376,7 +378,9 @@ export default function PricePageClient({ priceConfig, config }: PricePageClient
                 {/* 変更（延期）について */}
                 {policy.reschedule && (
                   <div className="rounded-xl bg-emerald-50 p-4">
-                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-emerald-900">{policy.reschedule}</p>
+                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-emerald-900">
+                      {policy.reschedule}
+                    </p>
                   </div>
                 )}
               </div>
@@ -440,17 +444,17 @@ export default function PricePageClient({ priceConfig, config }: PricePageClient
         {store.template === 'fukuoka' ? (
           <>
             <FukuokaFooter config={config?.footer} />
-            <FukuokaMobileStickyButton 
-              config={config?.footer?.bottomNav} 
-              isVisible={config?.footer?.isBottomNavVisible} 
+            <FukuokaMobileStickyButton
+              config={config?.footer?.bottomNav}
+              isVisible={config?.footer?.isBottomNavVisible}
             />
           </>
         ) : store.template === 'yokohama' ? (
           <>
             <YokohamaFooter config={config?.footer} />
-            <YokohamaMobileStickyButton 
-              config={config?.footer?.bottomNav} 
-              isVisible={config?.footer?.isBottomNavVisible} 
+            <YokohamaMobileStickyButton
+              config={config?.footer?.bottomNav}
+              isVisible={config?.footer?.isBottomNavVisible}
             />
           </>
         ) : null}

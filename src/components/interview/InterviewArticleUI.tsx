@@ -69,9 +69,7 @@ export default async function InterviewArticleUI({
   interviewMeta,
   castLinks,
 }: InterviewArticleUIProps) {
-  const dialogueData = interviewMeta?.dialogue_data as
-    | { sections: DialogueSection[] }
-    | undefined;
+  const dialogueData = interviewMeta?.dialogue_data as { sections: DialogueSection[] } | undefined;
   const profileDataRaw = interviewMeta?.profile_data as any | undefined;
   const faqData = interviewMeta?.faq_data as { items: FaqItem[] } | undefined;
   const photos = (interviewMeta?.photos ?? {}) as PhotoData;
@@ -79,10 +77,10 @@ export default async function InterviewArticleUI({
   const writerNote = interviewMeta?.writer_note as string[] | string | undefined;
 
   // DBからキャストの公式画像を引いてくる
-  const castIds = castLinks?.map(c => c.cast_id).filter(Boolean) as string[];
+  const castIds = castLinks?.map((c) => c.cast_id).filter(Boolean) as string[];
   const castPhotoMap = new Map<string, string>();
   const castNameToIdMap = new Map<string, string>();
-  
+
   if (castLinks) {
     for (const cl of castLinks) {
       if (cl.cast_id && cl.cast_name) {
@@ -91,23 +89,28 @@ export default async function InterviewArticleUI({
     }
   }
 
+  const RETIRED_FALLBACK_IMAGE = '/strawberry-bunny.png';
   const castStoreSlugMap = new Map<string, string>();
-
   const castSlugMap = new Map<string, string>();
+  const castActiveMap = new Map<string, boolean>();
 
   if (castIds && castIds.length > 0) {
     const casts = await prisma.cast.findMany({
       where: { id: { in: castIds } },
-      select: { 
-        id: true, 
+      select: {
+        id: true,
         slug: true,
-        main_image_url: true, 
-        image_url: true, 
-        memberships: { select: { store: { select: { slug: true } } } } 
+        is_active: true,
+        main_image_url: true,
+        image_url: true,
+        memberships: { select: { store: { select: { slug: true } } } },
       },
     });
     for (const c of casts) {
-      castPhotoMap.set(c.id, c.main_image_url || c.image_url || '');
+      castActiveMap.set(c.id, c.is_active);
+      if (c.is_active) {
+        castPhotoMap.set(c.id, c.main_image_url || c.image_url || '');
+      }
       if (c.slug) {
         castSlugMap.set(c.id, c.slug);
       }
@@ -116,6 +119,10 @@ export default async function InterviewArticleUI({
       }
     }
   }
+
+  // cast_id が紐付いているキャストが1名以上おり、全員が退店済み（is_active=false またはDB未存在）か判定
+  const isPrimaryCastRetired =
+    castIds.length > 0 && castIds.every((id) => castActiveMap.get(id) !== true);
 
   console.log('[DEBUG InterviewArticleUI] castLinks:', JSON.stringify(castLinks, null, 2));
   console.log('[DEBUG InterviewArticleUI] castIds:', castIds);
@@ -132,16 +139,30 @@ export default async function InterviewArticleUI({
       // 2. 単一キャスト用の独自項目項目リスト { fields: [...] } の場合、キャストリンクとマージする
       const primaryCast = castLinks && castLinks.length > 0 ? castLinks[0] : null;
       if (primaryCast) {
+        const primaryCastId = (primaryCast as any).cast_id as string | undefined;
+        const primaryRetired = primaryCastId ? castActiveMap.get(primaryCastId) !== true : false;
         // cast_idがあればそれを、なければcast_name_romajiをslugとして利用する
-        const castSlug = (primaryCast as any).cast_id || primaryCast.cast_name_romaji || '';
-        const areaSlug = interviewMeta?.area === '福岡' ? 'fukuoka' : interviewMeta?.area === '横浜' ? 'yokohama' : 'fukuoka';
-        const profileUrl = castSlug ? `/store/${areaSlug}/cast/${castSlug}` : undefined;
+        const castSlug = primaryCastId || primaryCast.cast_name_romaji || '';
+        const areaSlug =
+          interviewMeta?.area === '福岡'
+            ? 'fukuoka'
+            : interviewMeta?.area === '横浜'
+              ? 'yokohama'
+              : 'fukuoka';
+        const profileUrl =
+          !primaryRetired && castSlug ? `/store/${areaSlug}/cast/${castSlug}` : undefined;
 
-        // DBから取得した公式画像を最優先とし、なければ記事内の写真を使用する
-        const officialPhotoUrl = (primaryCast as any).cast_id ? castPhotoMap.get((primaryCast as any).cast_id) : undefined;
+        // 退店済みキャストは写真非公開とし、いちごちゃん画像に差し替える
+        const officialPhotoUrl = primaryCastId ? castPhotoMap.get(primaryCastId) : undefined;
         const photosData = photos as any;
-        const fallbackPhotoUrl = photosData?.fullbody?.url || photosData?.saiphoto1?.url || photosData?.saiphoto2?.url || photosData?.saiphoto3?.url;
-        const mainPhotoUrl = officialPhotoUrl || fallbackPhotoUrl;
+        const fallbackPhotoUrl =
+          photosData?.fullbody?.url ||
+          photosData?.saiphoto1?.url ||
+          photosData?.saiphoto2?.url ||
+          photosData?.saiphoto3?.url;
+        const mainPhotoUrl = primaryRetired
+          ? RETIRED_FALLBACK_IMAGE
+          : officialPhotoUrl || fallbackPhotoUrl;
 
         profileList.push({
           name: primaryCast.cast_name || '',
@@ -153,11 +174,22 @@ export default async function InterviewArticleUI({
           })),
           icon_url: mainPhotoUrl,
           profile_url: profileUrl,
+          isRetired: primaryRetired,
         });
       }
     } else if (profileDataRaw.name) {
       // 3. 通常の name を持った単一キャストオブジェクトの場合
-      profileList.push(profileDataRaw as CastProfileData);
+      const singleProfile = profileDataRaw as CastProfileData;
+      profileList.push(
+        isPrimaryCastRetired
+          ? {
+              ...singleProfile,
+              icon_url: RETIRED_FALLBACK_IMAGE,
+              profile_url: undefined,
+              isRetired: true,
+            }
+          : singleProfile,
+      );
     }
   }
   const rawWriterNote = interviewMeta?.writer_note as any;
@@ -167,32 +199,34 @@ export default async function InterviewArticleUI({
       writerNoteList = rawWriterNote.map((item) =>
         typeof item === 'object' && item !== null
           ? item.note || item.text || JSON.stringify(item)
-          : String(item)
+          : String(item),
       );
     } else if (typeof rawWriterNote === 'object' && rawWriterNote !== null) {
-      writerNoteList = [
-        rawWriterNote.note || rawWriterNote.text || JSON.stringify(rawWriterNote),
-      ];
+      writerNoteList = [rawWriterNote.note || rawWriterNote.text || JSON.stringify(rawWriterNote)];
     } else if (typeof rawWriterNote === 'string') {
       writerNoteList = [rawWriterNote];
     }
   }
 
   // ✅ speaker_name と speaker タイプからアイコンURLを解決するヘルパー
-  const resolveIconUrl = (speakerType: string | undefined, speakerName: string | undefined, itemIconUrl: string | undefined): string | undefined => {
+  const resolveIconUrl = (
+    speakerType: string | undefined,
+    speakerName: string | undefined,
+    itemIconUrl: string | undefined,
+  ): string | undefined => {
     // 1. アイテムに直接 icon_url が設定されていればそれを優先
     if (itemIconUrl) return itemIconUrl;
     if (!speakerName) return undefined;
-    
+
     // 2. インタビュアー（スタッフ）の場合: photos.staff_photos[speakerName]
     if (speakerType === 'interviewer' || speakerType === 'staff') {
       return photosAny?.staff_photos?.[speakerName] ?? undefined;
     }
-    
+
     // 3. キャスト側: DBから取得した公式アイコン画像を最優先
     // speakerType が castId に一致するか確認
     let castId = speakerType && castPhotoMap.has(speakerType) ? speakerType : undefined;
-    
+
     const isNameMatch = (a: string | undefined, b: string | undefined): boolean => {
       if (!a || !b) return false;
       if (a === b || a.includes(b) || b.includes(a)) return true;
@@ -203,38 +237,68 @@ export default async function InterviewArticleUI({
       };
       const normA = extractKana(a);
       const normB = extractKana(b);
-      return !!(normA && normB && (normA === normB || normA.includes(normB) || normB.includes(normA)));
+      return !!(
+        normA &&
+        normB &&
+        (normA === normB || normA.includes(normB) || normB.includes(normA))
+      );
     };
 
     // 見つからなければ名前で完全一致または部分一致・よみがな一致を試みる
     if (!castId && speakerName) {
       castId = castNameToIdMap.get(speakerName);
       if (!castId) {
-        castId = Array.from(castNameToIdMap.entries()).find(([name]) => isNameMatch(name, speakerName))?.[1];
+        castId = Array.from(castNameToIdMap.entries()).find(([name]) =>
+          isNameMatch(name, speakerName),
+        )?.[1];
       }
     }
 
     if (castId) {
+      // 退店済みキャストは写真非公開とし、いちごちゃん画像を使用
+      if (castActiveMap.get(castId) !== true) {
+        return RETIRED_FALLBACK_IMAGE;
+      }
       const officialUrl = castPhotoMap.get(castId);
       if (officialUrl) {
-        console.log(`[DEBUG InterviewArticleUI] resolveIconUrl for ${speakerName}: using officialUrl`, officialUrl);
+        console.log(
+          `[DEBUG InterviewArticleUI] resolveIconUrl for ${speakerName}: using officialUrl`,
+          officialUrl,
+        );
         return officialUrl;
       }
     }
-    
+
+    if (isPrimaryCastRetired) {
+      return RETIRED_FALLBACK_IMAGE;
+    }
+
     // 4. フォールバック: photos.fullbody > saiphoto1 > saiphoto2 の順で探す
-    const fallbackUrl = photosAny?.fullbody?.url || photosAny?.saiphoto1?.url || photosAny?.saiphoto2?.url || photosAny?.saiphoto3?.url || undefined;
-    console.log(`[DEBUG InterviewArticleUI] resolveIconUrl for ${speakerName}: using fallbackUrl`, fallbackUrl);
+    const fallbackUrl =
+      photosAny?.fullbody?.url ||
+      photosAny?.saiphoto1?.url ||
+      photosAny?.saiphoto2?.url ||
+      photosAny?.saiphoto3?.url ||
+      undefined;
+    console.log(
+      `[DEBUG InterviewArticleUI] resolveIconUrl for ${speakerName}: using fallbackUrl`,
+      fallbackUrl,
+    );
     return fallbackUrl;
   };
 
   // ✅ スピーカー表示名をキャストの正式名（例: 青空（せいら））に昇格するヘルパー
-  const resolveSpeakerName = (speakerType: string | undefined, speakerName: string | undefined): string | undefined => {
+  const resolveSpeakerName = (
+    speakerType: string | undefined,
+    speakerName: string | undefined,
+  ): string | undefined => {
     if (!speakerName) return undefined;
     if (speakerType === 'interviewer' || speakerType === 'staff') return speakerName;
 
     if (speakerName === 'セイラ' || speakerName === 'せいら' || speakerName === '青空') {
-      const seiraCast = castLinks?.find(c => c.cast_name.includes('せいら') || c.cast_name.includes('青空'));
+      const seiraCast = castLinks?.find(
+        (c) => c.cast_name.includes('せいら') || c.cast_name.includes('青空'),
+      );
       if (seiraCast && seiraCast.cast_name) return seiraCast.cast_name;
       return '青空（せいら）';
     }
@@ -246,14 +310,24 @@ export default async function InterviewArticleUI({
         const extractKana = (s: string) => {
           const match = s.match(/[（\(](.*?)[）\)]/);
           const text = match ? match[1] : s;
-          return text.replace(/[\u3041-\u3096]/g, (m) => String.fromCharCode(m.charCodeAt(0) + 0x60));
+          return text.replace(/[\u3041-\u3096]/g, (m) =>
+            String.fromCharCode(m.charCodeAt(0) + 0x60),
+          );
         };
         const normA = extractKana(a);
         const normB = extractKana(b);
-        return !!(normA && normB && (normA === normB || normA.includes(normB) || normB.includes(normA)));
+        return !!(
+          normA &&
+          normB &&
+          (normA === normB || normA.includes(normB) || normB.includes(normA))
+        );
       };
 
-      const matchedCast = castLinks.find(c => isNameMatch(c.cast_name, speakerName) || isNameMatch(c.cast_name_romaji || undefined, speakerName));
+      const matchedCast = castLinks.find(
+        (c) =>
+          isNameMatch(c.cast_name, speakerName) ||
+          isNameMatch(c.cast_name_romaji || undefined, speakerName),
+      );
       if (matchedCast && matchedCast.cast_name) {
         return matchedCast.cast_name;
       }
@@ -282,10 +356,9 @@ export default async function InterviewArticleUI({
               {interviewMeta.article_type === 'roundtable'
                 ? '座談会'
                 : interviewMeta.article_type === 'feature'
-                ? '特集'
-                : 'キャストインタビュー'}
-              {interviewMeta.vol_number != null &&
-                ` vol.${interviewMeta.vol_number}`}
+                  ? '特集'
+                  : 'キャストインタビュー'}
+              {interviewMeta.vol_number != null && ` vol.${interviewMeta.vol_number}`}
             </span>
             {interviewMeta.area && (
               <span
@@ -308,10 +381,7 @@ export default async function InterviewArticleUI({
 
         {/* リード文 */}
         {article.excerpt && (
-          <p
-            className="mb-5 text-sm leading-loose"
-            style={{ color: '#555' }}
-          >
+          <p className="mb-5 text-sm leading-loose" style={{ color: '#555' }}>
             {article.excerpt}
           </p>
         )}
@@ -335,8 +405,25 @@ export default async function InterviewArticleUI({
           </div>
         </div>
 
-        {/* サムネイル */}
-        {article.thumbnail_url && (
+        {/* サムネイル（退店キャストの場合は個人写真を非表示にし、いちごちゃんのテンプレート画像を表示） */}
+        {isPrimaryCastRetired ? (
+          <div
+            className="mb-10 flex flex-col items-center justify-center rounded-2xl border px-6 py-10 text-center shadow-sm"
+            style={{
+              background: 'linear-gradient(135deg, #FFF0F3 0%, #FFF8FA 50%, #FFF0F3 100%)',
+              borderColor: '#F9D1DA',
+            }}
+          >
+            <img
+              src={RETIRED_FALLBACK_IMAGE}
+              alt="ストロベリーボーイズ公式マスコット いちごちゃん"
+              className="h-40 w-40 object-contain drop-shadow-sm sm:h-48 sm:w-48"
+            />
+            <p className="mt-4 rounded-full bg-white/80 px-4 py-1 text-xs font-bold text-[#9E3355] shadow-sm">
+              ※こちらのセラピストは卒業（退店）しているため、写真を非公開としています
+            </p>
+          </div>
+        ) : article.thumbnail_url ? (
           <div className="mb-10 overflow-hidden rounded-2xl shadow-md">
             <img
               src={article.thumbnail_url}
@@ -345,7 +432,7 @@ export default async function InterviewArticleUI({
               style={{ maxHeight: 420 }}
             />
           </div>
-        )}
+        ) : null}
       </div>
 
       {/* 記事本文 */}
@@ -381,11 +468,7 @@ export default async function InterviewArticleUI({
 
                 if (item.type === 'narration' && item.text) {
                   return (
-                    <p
-                      key={ii}
-                      className="px-2 text-sm leading-loose"
-                      style={{ color: '#555' }}
-                    >
+                    <p key={ii} className="px-2 text-sm leading-loose" style={{ color: '#555' }}>
                       {item.text}
                     </p>
                   );
@@ -403,7 +486,12 @@ export default async function InterviewArticleUI({
                   );
                 }
 
-                if (((item as any).type === 'photo' || (item as any).type === 'image') && item.photo_key) {
+                if (
+                  ((item as any).type === 'photo' || (item as any).type === 'image') &&
+                  item.photo_key
+                ) {
+                  // 退店済みキャストの個人写真は本文中でも非表示にする
+                  if (isPrimaryCastRetired) return null;
                   const photo = photos[item.photo_key] as any;
                   if (!photo) return null;
 
@@ -439,7 +527,7 @@ export default async function InterviewArticleUI({
                         src={photo.url || photo.filename}
                         alt={photo.alt ?? ''}
                         className={`w-full rounded-xl object-cover shadow-sm ${
-                          photo.layout === 'portrait' ? 'max-w-[400px] mx-auto' : ''
+                          photo.layout === 'portrait' ? 'mx-auto max-w-[400px]' : ''
                         }`}
                       />
                       {photo.caption && (
@@ -463,15 +551,10 @@ export default async function InterviewArticleUI({
         {/* プロフィールカード */}
         {profileList.length > 0 && (
           <div className="mt-12">
-            <h2
-              className="mb-5 font-serif text-lg font-bold"
-              style={{ color: '#1a1a1a' }}
-            >
+            <h2 className="mb-5 font-serif text-lg font-bold" style={{ color: '#1a1a1a' }}>
               出演キャスト
             </h2>
-            <div
-              className={`grid gap-4 ${profileList.length > 1 ? 'sm:grid-cols-2' : ''}`}
-            >
+            <div className={`grid gap-4 ${profileList.length > 1 ? 'sm:grid-cols-2' : ''}`}>
               {profileList.map((cast, i) => (
                 <ProfileCard key={i} cast={cast} />
               ))}
@@ -484,15 +567,9 @@ export default async function InterviewArticleUI({
 
         {/* ライター後記（writer_note JSON がある場合はそれを優先、なければ author_name） */}
         {(writerNoteList.length > 0 || article.author_name) && (
-          <div
-            className="mt-12 rounded-2xl p-6"
-            style={{ background: '#FFF0F3' }}
-          >
-            <p
-              className="mb-3 text-[11px] font-bold tracking-widest"
-              style={{ color: '#E8567A' }}
-            >
-              WRITER'S NOTE
+          <div className="mt-12 rounded-2xl p-6" style={{ background: '#FFF0F3' }}>
+            <p className="mb-3 text-[11px] font-bold tracking-widest" style={{ color: '#E8567A' }}>
+              WRITER&apos;S NOTE
             </p>
             {writerNoteList.length > 0 ? (
               <div className="space-y-4 text-sm leading-loose text-[#333]">
@@ -516,27 +593,28 @@ export default async function InterviewArticleUI({
           className="mt-12 rounded-2xl p-6 text-center"
           style={{ background: 'linear-gradient(135deg, #FFF0F3, #FFF8FA)' }}
         >
-          <p
-            className="mb-2 text-[11px] font-bold tracking-widest"
-            style={{ color: '#E8567A' }}
-          >
+          <p className="mb-2 text-[11px] font-bold tracking-widest" style={{ color: '#E8567A' }}>
             RESERVATION
           </p>
           <p className="mb-5 text-sm leading-relaxed" style={{ color: '#555' }}>
-            {castLinks && castLinks.length > 0
-              ? `${castLinks[0].cast_name}に会いに行く`
-              : 'キャストのプロフィールを見る'}
+            {isPrimaryCastRetired
+              ? '現在在籍中のセラピスト一覧を見る'
+              : castLinks && castLinks.length > 0
+                ? `${castLinks[0].cast_name}に会いに行く`
+                : 'キャストのプロフィールを見る'}
           </p>
           <a
             href={
-              castLinks && castLinks.length > 0 && castLinks[0].cast_id
-                ? `/store/${castStoreSlugMap.get(castLinks[0].cast_id) || 'fukuoka'}/cast/${castSlugMap.get(castLinks[0].cast_id) || castLinks[0].cast_id}#reservation`
-                : '/store/fukuoka'
+              isPrimaryCastRetired
+                ? `/store/${interviewMeta?.area === '横浜' ? 'yokohama' : 'fukuoka'}/cast-list`
+                : castLinks && castLinks.length > 0 && castLinks[0].cast_id
+                  ? `/store/${castStoreSlugMap.get(castLinks[0].cast_id) || 'fukuoka'}/cast/${castSlugMap.get(castLinks[0].cast_id) || castLinks[0].cast_id}#reservation`
+                  : '/store/fukuoka'
             }
             className="inline-block rounded-full px-8 py-3 text-sm font-bold text-white shadow-md transition-opacity hover:opacity-80"
             style={{ background: '#E8567A' }}
           >
-            ご予約・お問い合わせはこちら →
+            {isPrimaryCastRetired ? '在籍セラピスト一覧を見る →' : 'ご予約・お問い合わせはこちら →'}
           </a>
         </div>
 
@@ -555,12 +633,8 @@ export default async function InterviewArticleUI({
                   className="flex flex-col justify-between rounded-xl border border-rose-100 bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-rose-300 hover:shadow-md"
                 >
                   <div>
-                    <span className="mb-1 block text-xs font-bold text-rose-500">
-                      {link.label}
-                    </span>
-                    <p className="text-xs leading-relaxed text-gray-600">
-                      {link.description}
-                    </p>
+                    <span className="mb-1 block text-xs font-bold text-rose-500">{link.label}</span>
+                    <p className="text-xs leading-relaxed text-gray-600">{link.description}</p>
                   </div>
                   <span className="mt-3 block text-right text-[11px] font-bold text-rose-400">
                     詳しく見る →
@@ -574,7 +648,12 @@ export default async function InterviewArticleUI({
         {/* 関連記事（同店舗の他インタビュー2件） & インタビュー一覧へ戻るナビゲーション */}
         {(() => {
           const areaName = interviewMeta?.area || '福岡';
-          const currentStoreSlug = areaName === '福岡' ? 'fukuoka' : areaName === '横浜' ? 'yokohama' : areaName.toLowerCase();
+          const currentStoreSlug =
+            areaName === '福岡'
+              ? 'fukuoka'
+              : areaName === '横浜'
+                ? 'yokohama'
+                : areaName.toLowerCase();
           return (
             <InterviewBottomNav
               currentStoreSlug={currentStoreSlug}
@@ -587,18 +666,24 @@ export default async function InterviewArticleUI({
   );
 }
 
-async function InterviewBottomNav({ currentStoreSlug, currentArticleSlug }: { currentStoreSlug: string; currentArticleSlug?: string }) {
+async function InterviewBottomNav({
+  currentStoreSlug,
+  currentArticleSlug,
+}: {
+  currentStoreSlug: string;
+  currentArticleSlug?: string;
+}) {
   const { articles: rawArticles } = await getInterviewArticles({ area: currentStoreSlug });
   const relatedArticles = (rawArticles || [])
     .filter((a): a is NonNullable<typeof a> => a !== null && a.slug !== currentArticleSlug)
     .slice(0, 2);
 
   return (
-    <div className="mt-14 pt-10 border-t border-slate-200">
+    <div className="mt-14 border-t border-slate-200 pt-10">
       {/* 他のインタビュー記事（関連記事2件） */}
       {relatedArticles.length > 0 && (
         <div className="mb-10">
-          <h3 className="text-base font-bold text-slate-800 mb-4 font-serif">
+          <h3 className="mb-4 font-serif text-base font-bold text-slate-800">
             他のセラピストインタビュー
           </h3>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -606,14 +691,15 @@ async function InterviewBottomNav({ currentStoreSlug, currentArticleSlug }: { cu
               const relMeta = rel.interview_meta as any;
               const relCastLink = relMeta?.cast_links?.[0];
               const relCastName = relCastLink?.cast_name || 'セラピスト';
-              const relCastSlug = relCastLink?.cast_id || relCastLink?.cast_name_romaji || 'unknown';
+              const relCastSlug =
+                relCastLink?.cast_id || relCastLink?.cast_name_romaji || 'unknown';
               const relUrl = `/store/${currentStoreSlug}/interview/${relCastSlug}/${rel.slug}`;
 
               return (
                 <Link
                   key={rel.id}
                   href={relUrl}
-                  className="group flex gap-3 overflow-hidden rounded-xl bg-white p-3 shadow-sm border border-slate-100 transition-transform hover:-translate-y-0.5"
+                  className="group flex gap-3 overflow-hidden rounded-xl border border-slate-100 bg-white p-3 shadow-sm transition-transform hover:-translate-y-0.5"
                 >
                   <div className="relative h-20 w-24 flex-shrink-0 overflow-hidden rounded-lg bg-slate-100">
                     {rel.thumbnail_url ? (
@@ -623,7 +709,7 @@ async function InterviewBottomNav({ currentStoreSlug, currentArticleSlug }: { cu
                         className="h-full w-full object-cover transition-transform group-hover:scale-105"
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center bg-rose-50 text-[10px] text-rose-300 font-bold">
+                      <div className="flex h-full w-full items-center justify-center bg-rose-50 text-[10px] font-bold text-rose-300">
                         INTERVIEW
                       </div>
                     )}
@@ -631,7 +717,7 @@ async function InterviewBottomNav({ currentStoreSlug, currentArticleSlug }: { cu
                   <div className="flex flex-col justify-between py-0.5 text-left">
                     <div>
                       <span className="text-[11px] font-bold text-rose-500">{relCastName}</span>
-                      <h4 className="text-xs font-bold leading-snug text-slate-800 line-clamp-2 group-hover:text-rose-600 transition-colors">
+                      <h4 className="line-clamp-2 text-xs font-bold leading-snug text-slate-800 transition-colors group-hover:text-rose-600">
                         {rel.title}
                       </h4>
                     </div>
@@ -648,7 +734,7 @@ async function InterviewBottomNav({ currentStoreSlug, currentArticleSlug }: { cu
       <div className="text-center">
         <Link
           href={`/store/${currentStoreSlug}/interview`}
-          className="inline-flex items-center rounded-full border border-rose-400 bg-white px-6 py-2.5 text-xs font-bold text-rose-500 shadow-sm transition-all hover:bg-rose-50 hover:scale-105"
+          className="inline-flex items-center rounded-full border border-rose-400 bg-white px-6 py-2.5 text-xs font-bold text-rose-500 shadow-sm transition-all hover:scale-105 hover:bg-rose-50"
         >
           ← インタビュー一覧へ戻る
         </Link>
