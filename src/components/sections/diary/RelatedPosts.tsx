@@ -1,7 +1,7 @@
 'use client';
 import { getRelatedPosts } from '@/lib/diary/getRelatedPosts';
 import { PostType } from '@/types/diary';
-import { Clock, MessageCircle } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
@@ -64,26 +64,17 @@ const RelatedPosts: React.FC<RelatedPostsProps> = ({ currentPostId, castId, tagN
         {posts.map((post) => (
           <Link key={post.id} href={`/store/${slug}/diary/post/${post.id}`} className="block">
             <div className="flex gap-2 rounded-lg p-2 transition-colors hover:bg-pink-50 sm:gap-3 sm:p-3">
-            <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg bg-gray-100 sm:h-16 sm:w-16">
-              <img
-                src={post.image}
-                alt={post.title}
-                className="h-full w-full object-contain"
-              />
-            </div>
+              <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg bg-gray-100 sm:h-16 sm:w-16">
+                <img src={post.image} alt={post.title} className="h-full w-full object-contain" />
+              </div>
               <div className="min-w-0 flex-1">
                 <h4 className="mb-1 line-clamp-2 text-sm font-medium text-gray-800 sm:text-base">
                   {post.title}
                 </h4>
                 <p className="mb-2 text-xs text-gray-600 sm:text-sm">{post.castName}</p>
                 <div className="flex items-center gap-2 text-xs text-gray-500 sm:gap-3">
-
                   <span className="flex items-center gap-1">
                     <MessageCircle size={10} className="sm:h-3 sm:w-3" />0
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <Clock size={10} className="sm:h-3 sm:w-3" />
-                    {post.readTime}分
                   </span>
                 </div>
               </div>

@@ -1,13 +1,5 @@
 'use client';
-import {
-  Clapperboard as Clap,
-  Clock,
-  Flame,
-  Heart,
-  MessageCircle,
-  Sparkles,
-  Zap,
-} from 'lucide-react';
+import { Clapperboard as Clap, Flame, Heart, MessageCircle, Sparkles, Zap } from 'lucide-react';
 import Link from 'next/link';
 import React from 'react';
 
@@ -54,18 +46,13 @@ const DiaryCard: React.FC<DiaryCardProps> = ({
   const linkHref = `/store/${post.storeSlug}/diary/post/${post.id}`;
 
   // ✅ サムネイル画像が無い場合のフォールバック（ローカルのNo Image画像を使用）
-  const imageSrc =
-    post.image_url ||
-    '/no-image.png';
+  const imageSrc = post.image_url || '/no-image.png';
 
   // ✅ キャスト名とアバターのフォールバック
   const castName = post.castName || 'キャスト名未設定';
   const castAvatar =
     post.castAvatar ||
     `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(castName)}`;
-
-  // ✅ 読了時間はダミーで3分固定（将来的に content.length から算出可能）
-  const readTime = post.readTime ?? 3;
 
   // ✅ 日付を日本時間でフォーマット
   const formattedDate = (() => {
@@ -133,7 +120,6 @@ const DiaryCard: React.FC<DiaryCardProps> = ({
                 {post.title}
               </h3>
               <div className="flex items-center gap-2 text-xs text-gray-500 sm:gap-3 sm:text-sm">
-
                 <span className="flex items-center gap-1">
                   <MessageCircle size={12} className="sm:h-3.5 sm:w-3.5" />
                   {post.commentCount}
@@ -188,18 +174,13 @@ const DiaryCard: React.FC<DiaryCardProps> = ({
                   />
                   <span>{castName}</span>
                 </div>
-                  <span>{formattedDate}</span>
-                  {formattedUpdatedDate && (
-                    <span className="text-[10px] sm:text-xs opacity-70">
-                      (更: {formattedUpdatedDate})
-                    </span>
-                  )}
-                <span className="flex items-center gap-1">
-                  <Clock size={12} className="sm:h-3.5 sm:w-3.5" />
-                  {readTime}分
-                </span>
+                <span>{formattedDate}</span>
+                {formattedUpdatedDate && (
+                  <span className="text-[10px] opacity-70 sm:text-xs">
+                    (更: {formattedUpdatedDate})
+                  </span>
+                )}
               </div>
-
             </div>
           </div>
         </div>
@@ -220,10 +201,6 @@ const DiaryCard: React.FC<DiaryCardProps> = ({
             height={200}
             className="h-40 w-full object-contain sm:h-48"
           />
-          <div className="absolute right-2 top-2 rounded-full bg-white/90 px-2 py-1 text-xs backdrop-blur-sm sm:right-3 sm:top-3">
-            <Clock size={10} className="mr-1 inline sm:h-3 sm:w-3" />
-            {readTime}分
-          </div>
           {isNew && (
             <div className="absolute left-2 top-2 rounded-full bg-pink-500 px-2 py-1 text-xs font-bold text-white sm:left-3 sm:top-3">
               NEW
@@ -264,14 +241,15 @@ const DiaryCard: React.FC<DiaryCardProps> = ({
                 <p className="text-xs text-gray-500">
                   {formattedDate}
                   {formattedUpdatedDate && (
-                    <span className="ml-1 text-[10px] opacity-70">(更: {formattedUpdatedDate})</span>
+                    <span className="ml-1 text-[10px] opacity-70">
+                      (更: {formattedUpdatedDate})
+                    </span>
                   )}
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-2 sm:gap-3">
-
               <span className="flex items-center gap-1 text-xs text-gray-500 sm:text-sm">
                 <MessageCircle size={12} className="sm:h-3.5 sm:w-3.5" />
                 {post.commentCount}

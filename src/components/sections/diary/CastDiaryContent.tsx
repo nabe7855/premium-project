@@ -31,11 +31,38 @@ const CastDiaryContent: React.FC<CastDiaryContentProps> = ({ slug, castName }) =
       setIsLoading(true);
       try {
         const dbStore = await getStoreBySlug(slug);
-        const { data: castData, error: castError } = await supabase
-          .from('casts')
-          .select('id, name, slug, image_url, main_image_url')
-          .eq('name', decodedCastName)
-          .maybeSingle();
+        let castData: {
+          id: string;
+          name: string;
+          slug: string | null;
+          image_url: string | null;
+          main_image_url: string | null;
+          is_active: boolean | null;
+        } | null = null;
+        let castError: any = null;
+
+        if (dbStore?.id) {
+          const { data, error } = await supabase
+            .from('casts')
+            .select(
+              'id, name, slug, image_url, main_image_url, is_active, cast_store_memberships!inner(store_id)',
+            )
+            .eq('name', decodedCastName)
+            .eq('is_active', true)
+            .eq('cast_store_memberships.store_id', dbStore.id)
+            .limit(1);
+          castData = data?.[0] ?? null;
+          castError = error;
+        } else {
+          const { data, error } = await supabase
+            .from('casts')
+            .select('id, name, slug, image_url, main_image_url, is_active')
+            .eq('name', decodedCastName)
+            .eq('is_active', true)
+            .limit(1);
+          castData = data?.[0] ?? null;
+          castError = error;
+        }
 
         if (castError || !castData) {
           setIsLoading(false);
