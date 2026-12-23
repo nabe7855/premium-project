@@ -48,6 +48,7 @@ const CastSearchDropdown: React.FC<CastSearchDropdownProps> = ({
             `
             casts (
               name,
+              is_active,
               blogs ( id )
             )
           `,
@@ -62,7 +63,7 @@ const CastSearchDropdown: React.FC<CastSearchDropdownProps> = ({
           const castArr = Array.isArray(membership.casts) ? membership.casts : [membership.casts];
 
           castArr.forEach((cast: any) => {
-            if (!cast || !cast.name) return;
+            if (!cast || !cast.name || !cast.is_active) return;
             const blogs = Array.isArray(cast.blogs) ? cast.blogs : [];
             if (combinedCasts[cast.name]) {
               combinedCasts[cast.name] += blogs.length;
